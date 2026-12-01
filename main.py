@@ -10,17 +10,21 @@ print("\nRegistro calificado con python y mysql por consola")
 
 print("""
 Acciones disponibles:
-    - registro
-    - login
+    1 registro
+    2 login
 """)
 
 hazEl = acciones.Acciones()
 
-accion = input("¿Que quieres hacer?: ")
 
-if accion == "registro":
+
+# Pedimos el número y usamos .strip() por si el usuario deja un espacio en blanco
+accion = input("¿Que quieres hacer? (1 o 2): ").strip()
+
+# Evaluamos si el usuario escribió "1" o "2"
+if accion == "1":
     hazEl.registro()
-elif accion == "login":
+elif accion == "2":
     hazEl.login()
 else:
     print("\nEsa accion no existe!!")
