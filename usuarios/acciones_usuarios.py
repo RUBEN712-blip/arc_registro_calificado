@@ -1,6 +1,6 @@
 # =====================================================================
 # ARCHIVO: usuarios/acciones_usuarios.py
-# DESCRIPCIÓN: Controla los menús de Registro, Login y los menús internos.
+# descripcion: Controla los menús de Registro, Login y los menús internos.
 # =====================================================================
 from usuarios import modelo_usuarios as modelo
 from utilidades import fechas as fecha
@@ -24,9 +24,9 @@ class Acciones:
         rol_id = input("Digita el número de tu rol: ")
 
         # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
-        # Solo pedimos el cargo si el rol NO es 12 (Aprendiz) y NO es 13 (Egresado)
+        # No pedimos cargo si es: 7 (Aseguramiento), 12 (Aprendiz) o 13 (Egresado)
         cargo_id = None
-        if rol_id != "12" and rol_id != "13":
+        if rol_id not in ["7", "12", "13"]:
             print("\n---------- CARGOS ----------")
             cargos = lista.listarCargos()
             for cargo in cargos:
@@ -39,7 +39,7 @@ class Acciones:
         for reg in regionales:
             print(f"{reg[0]}. {reg[1]}")
         
-        regional_id = input("Digita el número de tu regional: ")
+        regional_id = input("Digita el número de la regional: ")
 
         print("\n---------- CENTROS DE ESA REGIONAL ----------")
         centros = lista.listarCentrosPorRegional(regional_id)
@@ -74,7 +74,7 @@ class Acciones:
         if login is not None:
             self.bienvenida(login)
             
-            # Lógica de roles: Si es Aseguramiento (7), va a su menú. Si no, al principal.
+            # Lógica de roles
             if login[3] == 7: 
                 self.menuAseguramiento(login)
             else:
@@ -98,9 +98,11 @@ class Acciones:
 
     def menuAseguramiento(self, usuario):
         from programas import acciones_programas
+        from autoevaluaciones import acciones_autoevaluaciones
         
         print("\n--- MENÚ DE ASEGURAMIENTO DE CALIDAD ---")
         print("1. Crear Registro Calificado (Programa)")
+        print("2. Abrir Autoevaluación")
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -109,6 +111,10 @@ class Acciones:
             acciones_prog = acciones_programas.AccionesPrograma()
             acciones_prog.crearRegistroCalificado()
             self.menuAseguramiento(usuario) 
+        elif accion == "2":
+            acciones_auto = acciones_autoevaluaciones.AccionesAutoevaluacion()
+            acciones_auto.abrirAutoevaluacion(usuario)
+            self.menuAseguramiento(usuario)
         elif accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
             exit()
