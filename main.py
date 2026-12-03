@@ -4,27 +4,19 @@ Proyecto Registro Calificado con Python y MySql por Consola
 - Si elegimos registro, creara un usuario en la base de datos
 - Si elegimos login, identifica al usuario y le muestra su menu
 """
-from usuarios import acciones
+# =====================================================================
+# ARCHIVO: main.py
+# =====================================================================
+import sys
+import os
 
-print("\nRegistro calificado con python y mysql por consola")
+# Esto le dice a Python: "Busca los módulos en esta misma carpeta"
+ruta_actual = os.path.dirname(os.path.abspath(__file__))
+if ruta_actual not in sys.path:
+    sys.path.insert(0, ruta_actual)
 
-print("""
-Acciones disponibles:
-    1 registro
-    2 login
-""")
+# Importamos el menú desde la nueva carpeta
+from menu import principal as menu_principal
 
-hazEl = acciones.Acciones()
-
-
-
-# Pedimos el número y usamos .strip() por si el usuario deja un espacio en blanco
-accion = input("¿Que quieres hacer? (1 o 2): ").strip()
-
-# Evaluamos si el usuario escribió "1" o "2"
-if accion == "1":
-    hazEl.registro()
-elif accion == "2":
-    hazEl.login()
-else:
-    print("\nEsa accion no existe!!")
+if __name__ == "__main__":
+    menu_principal.iniciar()
