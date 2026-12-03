@@ -1,6 +1,6 @@
 # =====================================================================
 # ARCHIVO: usuarios/acciones_usuarios.py
-# descripcion: Controla los menús de Registro, Login y los menús internos.
+# DESCRIPCIÓN: Controla los menús de Registro, Login y los menús internos.
 # =====================================================================
 from usuarios import modelo_usuarios as modelo
 from utilidades import fechas as fecha
@@ -24,7 +24,6 @@ class Acciones:
         rol_id = input("Digita el número de tu rol: ")
 
         # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
-        # No pedimos cargo si es: 7 (Aseguramiento), 12 (Aprendiz) o 13 (Egresado)
         cargo_id = None
         if rol_id not in ["7", "12", "13"]:
             print("\n---------- CARGOS ----------")
@@ -96,6 +95,7 @@ class Acciones:
         print(f"Fecha de ingreso: {fecha.fechaHoy()}")
         print("*"*55)
 
+    # AQUÍ ESTÁ LA FUNCIÓN CON LOS ESPACIOS CORREGIDOS
     def menuAseguramiento(self, usuario):
         from programas import acciones_programas
         from autoevaluaciones import acciones_autoevaluaciones
@@ -109,7 +109,8 @@ class Acciones:
         
         if accion == "1":
             acciones_prog = acciones_programas.AccionesPrograma()
-            acciones_prog.crearRegistroCalificado()
+            # Le pasamos el usuario para que sepa su centro automáticamente
+            acciones_prog.crearRegistroCalificado(usuario) 
             self.menuAseguramiento(usuario) 
         elif accion == "2":
             acciones_auto = acciones_autoevaluaciones.AccionesAutoevaluacion()

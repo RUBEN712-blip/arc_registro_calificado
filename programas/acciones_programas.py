@@ -1,111 +1,51 @@
-# ============================================================
+# =====================================================================
 # ARCHIVO: programas/acciones_programas.py
-# DESCRIPCIÓN: Menús y acciones para crear registros calificados.
-# ============================================================
-
+# DESCRIPCIÓN: Menús interactivos para la gestión de programas.
+# =====================================================================
 from programas import modelo_programas as modelo
-
 
 class AccionesPrograma:
 
-    def crearRegistroCalificado(self):
+    # Ahora recibimos el parámetro 'usuario' para saber quién está logueado
+    def crearRegistroCalificado(self, usuario):
+        print("\n--- CREAR NUEVO REGISTRO CALIFICADO ---")
+        lista = modelo.Programa()
 
-        print("\n==========================================")
-        print("     CREAR REGISTRO CALIFICADO")
-        print("==========================================")
+        # 1. Mostrar Programas disponibles
+        print("\n--- PROGRAMAS DISPONIBLES ---")
+        programas = lista.listarProgramas()
+        for prog in programas:
+            print(f"{prog[0]}. {prog[1]} ({prog[2]}) - {prog[3]} - Oferta: {prog[4]}")
+        
+        id_programa = input("Digita el ID del programa: ")
 
-        programa = modelo.Programa()
+        # 2. ASIGNACIÓN AUTOMÁTICA DEL CENTRO
+        # El usuario[5] es el idCentroF_fk que traemos del login
+        id_centro = usuario[5] 
+        
+        # Buscamos el nombre del centro para mostrarlo en pantalla
+        centro_info = lista.buscarCentroPorId(id_centro)
+        nombre_centro = centro_info[0] if centro_info else "Centro Desconocido"
+        
+        print(f"\n✅ El programa se asignará automáticamente a tu centro: {nombre_centro}")
 
-        # 1. Consultar programas disponibles
-        try:
-            programas = programa.listarProgramas()
+        # 3. Pedir número de resolución y fecha
+        numero_res = input("\nDigita el número de resolución (Ej. 1234 de 2024): ")
+        
+        print("\nUsa el formato AAAA-MM-DD (Ejemplo: 2024-05-20)")
+        fecha_ini = input("Digita la fecha de inicio del programa: ")
 
-            if not programas:
-                print("\nNo hay programas de formación registrados.")
-                return
+        # 4. Crear el objeto y mandarlo a guardar
+        programa = modelo.Programa(id_programa, id_centro, numero_res, fecha_ini)
+        resultado = programa.registrarRegistroCalificado()
 
-            print("\n--- PROGRAMAS DISPONIBLES ---")
-
-            for p in programas:
-                print(f"ID: {p[0]} | Programa: {p[1]} | Versión: {p[2]}")
-
-            id_programa = input(
-                "\nDigita el ID del programa: "
-            ).strip()
-
-            # Validar que el programa exista
-            programa_encontrado = next(
-                (p for p in programas if str(p[0]) == id_programa),
-                None
-            )
-
-            if not programa_encontrado:
-                print("\n❌ El programa seleccionado no existe.")
-                return
-
-            # 2. Consultar centros disponibles
-            centros = programa.listarCentros()
-
-            if not centros:
-                print("\n❌ No hay centros registrados.")
-                return
-
-            print("\n--- CENTROS DE FORMACIÓN ---")
-
-            for c in centros:
-                print(
-                    f"ID: {c[0]} | Centro: {c[1]} | Regional: {c[2]}"
-                )
-
-            id_centro = input(
-                "\nDigita el ID del centro: "
-            ).strip()
-
-            centro_encontrado = next(
-                (c for c in centros if str(c[0]) == id_centro),
-                None
-            )
-
-            if not centro_encontrado:
-                print("\n❌ El centro seleccionado no existe.")
-                return
-
-            # 3. Solicitar fecha de expedición
-            print("\n--- DATOS DEL REGISTRO ---")
-            print("Formato de fecha: AAAA-MM-DD")
-
-            fecha_inicio = input(
-                "Digita la fecha de expedición: "
-            ).strip()
-
-            # 4. Crear objeto Programa
-            nuevo_registro = modelo.Programa(
-                idPrograma=id_programa,
-                idCentro=id_centro,
-                fecha_inicio=fecha_inicio
-            )
-
-            # 5. Guardar en la base de datos
-            resultado = nuevo_registro.registrarRegistroCalificado()
-
-            if resultado[0] >= 1:
-                print("\n==========================================")
-                print("✅ REGISTRO CALIFICADO CREADO")
-                print("==========================================")
-                print(f"Programa: {programa_encontrado[1]}")
-                print(f"Centro: {centro_encontrado[1]}")
-                print(f"Fecha de expedición: {fecha_inicio}")
-                print(f"Fecha de vencimiento: {resultado[2]}")
-                print("Vigencia: 7 años")
-                print("Estado: Vigente")
-                print("==========================================")
-
-            else:
-                print("\n❌ No fue posible guardar el registro.")
-                print(f"Detalle: {resultado[3]}")
-
-        except ValueError:
-            print("\n❌ La fecha debe tener el formato AAAA-MM-DD.")
-
-        except Exception as error:
-            print(f"\n❌ Error al crear el registro: {error}")
+        # 5. Mostrar el resultado en pantalla con las nuevas alertas
+        if resultado[0] >= 1:
+            print(f"\n✅ ¡Registro creado exitosamente!")
+            print(f"Fecha de inicio: {fecha_ini}")
+            print(f"Vencimiento Legal (7 años): {resultado[2]}")
+            print(f"1ra Autoevaluación (2.5 años): {resultado[3]}")
+            print(f"2da Autoevaluación (5 años): {resultado[4]}")
+            print(f"Límite de Renovación (6 años): {resultado[5]}")
+        else:
+            print(f"\n❌ Error al crear el registro: {resultado[5]}")

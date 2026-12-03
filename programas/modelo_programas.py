@@ -1,37 +1,26 @@
 # =====================================================================
 # ARCHIVO: programas/modelo_programas.py
-# descripcion: Este archivo contiene la clase Programa. Maneja la 
-# lógica de negocio y las consultas SQL para los programas de formación.
+# DESCRIPCIÓN: Lógica de negocio para los programas y sus vigencias.
 # =====================================================================
 from basededatos import conexion
 import datetime
 
-# Inicializamos la conexión a la base de datos
 connect = conexion.conectar()
 database = connect[0]
 cursor = connect[1]
 
-
 class Programa:
-    
-    # --- INICIO DEL CONSTRUCTOR ---
-    # prooposito: Guarda los datos iniciales del programa en la memoria.
     def __init__(self, idPrograma="", idCentro="", numeroResolucion="", fecha_inicio=""):
         self.idPrograma = idPrograma
         self.idCentro = idCentro
         self.numeroResolucion = numeroResolucion
         self.fecha_inicio = fecha_inicio
-    
 
-    # --- INICIO DE LA FUNCIÓN listarProgramas() ---
-    # proposito: Trae todos los programas de la base de datos.
     def listarProgramas(self):
-        cursor.execute("SELECT idPrograma, nombrePrograma, version FROM programaformacion ORDER BY idPrograma")
+        # Ahora trae también la modalidad y la oferta
+        cursor.execute("SELECT idPrograma, nombrePrograma, version, modalidad, oferta FROM programaformacion ORDER BY idPrograma")
         return cursor.fetchall()
-    # --- FIN DE LA FUNCIÓN listarProgramas() ---
 
-    # --- INICIO DE LA FUNCIÓN listarCentros() ---
-    # proposito: Trae los centros junto con su regional usando un JOIN.
     def listarCentros(self):
         sql = """
             SELECT c.idCentro, c.nombreCentro, r.nombreRegional 
@@ -41,22 +30,39 @@ class Programa:
         """
         cursor.execute(sql)
         return cursor.fetchall()
-    
 
-    # --- INICIO DE LA FUNCIÓN registrarRegistroCalificado() ---
-    
+    # --- ¡AQUÍ ESTÁ LA FUNCIÓN QUE FALTABA! ---
+    def buscarCentroPorId(self, idCentro):
+        cursor.execute("SELECT nombreCentro FROM centroformacion WHERE idCentro = %s", (idCentro,))
+        return cursor.fetchone()
+    # ------------------------------------------
+
     def registrarRegistroCalificado(self):
-        # 1. Convertimos el string que digita el usuario (ej. "2024-01-01") a objeto fecha
+        # 1. Fecha de inicio
         fecha_inicio_dt = datetime.datetime.strptime(self.fecha_inicio, "%Y-%m-%d").date()
         
-        # 2. Calculamos la fecha de vencimiento sumando exactamente 7 años
+        # 2. Cálculos de fechas (Nuevos requerimientos)
         try:
+            # Vencimiento Legal: 7 años
             fecha_fin_dt = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 7)
+            
+            # 1ra Autoevaluación: 2.5 años (30 meses)
+            fecha_auto1 = (fecha_inicio_dt + datetime.timedelta(days=365*2)).replace(month=(fecha_inicio_dt.month + 5) % 12 + 1) 
+            
+            # 2da Autoevaluación: 5 años (60 meses)
+            fecha_auto2 = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 5)
+            
+            # Límite de Renovación: 6 años
+            fecha_limite_renovacion = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 6)
+            
         except ValueError:
-            # Manejo de excepción por si la fecha cae en 29 de febrero (año bisiesto)
+            # Manejo por si es 29 de febrero
             fecha_fin_dt = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 7, day=28)
+            fecha_auto1 = fecha_inicio_dt 
+            fecha_auto2 = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 5, day=28)
+            fecha_limite_renovacion = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 6, day=28)
 
-        # 3. Preparamos la consulta SQL para insertar en la tabla de registros calificados
+        # 3. Insertamos
         sql = """
             INSERT INTO registrocalificado 
             (fechaExpedicion, fechaVencimiento, añosVigencia, estado, idPrograma) 
@@ -64,11 +70,9 @@ class Programa:
         """
         valores = (fecha_inicio_dt, fecha_fin_dt, self.idPrograma)
 
-        # 4. Ejecutamos la consulta y retornamos el resultado
         try:
             cursor.execute(sql, valores)
             database.commit()
-            return [cursor.rowcount, self, fecha_fin_dt]
+            return [cursor.rowcount, self, fecha_fin_dt, fecha_auto1, fecha_auto2, fecha_limite_renovacion]
         except Exception as e:
-            return [0, self, None, e]
-    
+            return [0, self, None, None, None, e]
