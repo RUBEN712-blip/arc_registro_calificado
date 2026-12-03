@@ -62,6 +62,25 @@ class Usuario:
         cursor.execute(sql, (self.idCentroF_fk,))
         return cursor.fetchone()
 
+
+
+        # ... (listarCentros) ...
+
+    def listarRegionales(self):
+        # Trae todas las regionales disponibles (Cauca, Valle, etc.)
+        cursor.execute("SELECT idRegional, nombreRegional FROM regional ORDER BY idRegional")
+        return cursor.fetchall()
+
+    def listarCentrosPorRegional(self, idRegional):
+        # Trae SOLO los centros que pertenecen a la regional seleccionada
+        sql = """
+            SELECT idCentro, nombreCentro 
+            FROM centroformacion 
+            WHERE idRegional_FK = %s 
+            ORDER BY idCentro
+        """
+        cursor.execute(sql, (idRegional,))
+        return cursor.fetchall()
     def listarRoles(self):
         # ¡OJO AQUÍ! Buscamos en la tabla 'rol' y traemos idRol y nombreRol
         cursor.execute("SELECT idRol, nombreRol FROM rol ORDER BY idRol")
@@ -72,12 +91,4 @@ class Usuario:
         cursor.execute("SELECT idCargo, nombreCargo FROM cargo ORDER BY idCargo")
         return cursor.fetchall()
 
-    def listarCentros(self):
-        sql = """
-            SELECT c.idCentro, c.nombreCentro, r.nombreRegional 
-            FROM centroformacion c
-            INNER JOIN regional r ON c.idRegional_FK = r.idRegional
-            ORDER BY c.idCentro
-        """
-        cursor.execute(sql)
-        return cursor.fetchall()
+    

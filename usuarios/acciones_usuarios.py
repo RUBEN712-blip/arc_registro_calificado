@@ -1,15 +1,14 @@
 # =====================================================================
 # ARCHIVO: usuarios/acciones_usuarios.py
-# DESCRIPCIÓN: Controla los menús de Registro y Login.
+# DESCRIPCIÓN: Controla los menús de Registro, Login y los menús internos.
 # =====================================================================
-import usuarios.modelo_usuarios as modelo
-import utilidades.fechas as fecha
+from usuarios import modelo_usuarios as modelo
+from utilidades import fechas as fecha
 
 class Acciones:
 
     def registro(self):
         print("\nOk!! Vamos a registrarte en el sistema...")
-        # Cambiamos a nombres en plural y correoInstitucional
         nombres = input("¿Cuál es tu nombre?: ")
         apellidos = input("¿Cuáles son tus apellidos?: ")
         correo = input("Digita tu email: ")
@@ -17,29 +16,44 @@ class Acciones:
 
         lista = modelo.Usuario()
 
+        # ------ SELECCIÓN DE ROL ------
         print("\n---------- ROLES DISPONIBLES ----------")
         roles = lista.listarRoles()
         for rol in roles:
-            # rol[0] es idRol, rol[1] es nombreRol
             print(f"{rol[0]}. {rol[1]}")
         rol_id = input("Digita el número de tu rol: ")
 
-        print("\n---------- CARGOS ----------")
-        cargos = lista.listarCargos()
-        for cargo in cargos:
-            print(f"{cargo[0]}. {cargo[1]}")
-        cargo_id = input("Digita el número de tu cargo (Enter para omitir): ")
-        if cargo_id == "": 
-            cargo_id = None
+        # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
+        # Solo pedimos el cargo si el rol NO es 12 (Aprendiz) y NO es 13 (Egresado)
+        cargo_id = None
+        if rol_id != "12" and rol_id != "13":
+            print("\n---------- CARGOS ----------")
+            cargos = lista.listarCargos()
+            for cargo in cargos:
+                print(f"{cargo[0]}. {cargo[1]}")
+            cargo_id = input("Digita el número de tu cargo: ")
 
-        print("\n---------- CENTROS DE FORMACIÓN ----------")
-        centros = lista.listarCentros()
+        # ------ NUEVO FLUJO: REGIONAL Y CENTRO ------
+        print("\n---------- REGIONALES DISPONIBLES ----------")
+        regionales = lista.listarRegionales()
+        for reg in regionales:
+            print(f"{reg[0]}. {reg[1]}")
+        
+        regional_id = input("Digita el número de tu regional: ")
+
+        print("\n---------- CENTROS DE ESA REGIONAL ----------")
+        centros = lista.listarCentrosPorRegional(regional_id)
+        
+        if len(centros) == 0:
+            print("❌ No hay centros registrados en esta regional.")
+            return 
+            
         for centro in centros:
-            # centro[0] es id, centro[1] es nombreCentro, centro[2] es nombreRegional
-            print(f"{centro[0]}. {centro[1]} - ({centro[2]})")
+            print(f"{centro[0]}. {centro[1]}")
+            
         centro_id = input("Digita el número de tu centro: ")
 
-        # Enviamos los datos con los nombres correctos al modelo
+        # ------ GUARDAR EN BASE DE DATOS ------
         usuario = modelo.Usuario(nombres, apellidos, correo, contrasena, rol_id, cargo_id, centro_id)
         registro = usuario.registrar()
 
@@ -57,22 +71,19 @@ class Acciones:
         usuario = modelo.Usuario("", "", correo, contrasena)
         login = usuario.identificar()
 
-        # La tupla devuelve: (idUsuario, nombres, apellidos, idRol, idCargo, idCentro)
         if login is not None:
             self.bienvenida(login)
             
-            # Si el idRol es 7 (Aseguramiento) o 8 (Evaluador), entra a esos menús
-            if login[3] == 7 or login[3] == 8: 
+            # Lógica de roles: Si es Aseguramiento (7), va a su menú. Si no, al principal.
+            if login[3] == 7: 
                 self.menuAseguramiento(login)
             else:
                 self.menuEvaluador(login)
         else:
-            print("\n❌ Login incorrecto.")
+            print("\n❌ Correo o contraseña incorrectos")
 
     def bienvenida(self, usuario):
-        # Pasamos el idRol y el idCentro para buscar sus nombres
         datos = modelo.Usuario("", "", "", "", usuario[3], None, usuario[5])
-
         rol = datos.buscarRol()
         centro = datos.buscarCentro()
 
@@ -86,25 +97,39 @@ class Acciones:
         print("*"*55)
 
     def menuAseguramiento(self, usuario):
+        from programas import acciones_programas
+        
         print("\n--- MENÚ DE ASEGURAMIENTO DE CALIDAD ---")
-        print("1. Abrir autoevaluación")
-        print("2. Salir")
-        accion = input("\n¿Qué quieres hacer?: ")
-        if accion == "2" or accion.lower() == "salir":
+        print("1. Crear Registro Calificado (Programa)")
+        print("0. Cerrar sesión")
+        
+        accion = input("\nElige una opción: ")
+        
+        if accion == "1":
+            acciones_prog = acciones_programas.AccionesPrograma()
+            acciones_prog.crearRegistroCalificado()
+            self.menuAseguramiento(usuario) 
+        elif accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
             exit()
         else:
-            print("\n🚧 En construcción...")
+            print("\n🚧 Opción no válida.")
             self.menuAseguramiento(usuario)
 
     def menuEvaluador(self, usuario):
-        print("\n--- MENÚ DE EVALUADOR ---")
+        print("\n--- MENU PRINCIPAL ---")
         print("1. Calificar evidencias")
-        print("2. Salir")
-        accion = input("\n¿Qué quieres hacer?: ")
-        if accion == "2" or accion.lower() == "salir":
+        print("0. Cerrar sesión")
+        
+        accion = input("\nElige una opción: ")
+        
+        if accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
             exit()
+        elif accion == "1":
+            print("\n--- Calificar evidencias ---")
+            print("No hay autoevaluaciones creadas")
+            self.menuEvaluador(usuario)
         else:
-            print("\n🚧 En construcción...")
+            print("\nOpción no válida")
             self.menuEvaluador(usuario)
