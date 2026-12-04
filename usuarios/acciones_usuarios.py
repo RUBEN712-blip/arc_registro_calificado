@@ -1,5 +1,6 @@
 # =====================================================================
 # ARCHIVO: usuarios/acciones_usuarios.py
+# DESCRIPCIÓN: Controla los menús de Registro, Login y los menús internos.
 # =====================================================================
 from usuarios import modelo_usuarios as modelo
 from utilidades import fechas as fecha
@@ -15,20 +16,24 @@ class Acciones:
 
         lista = modelo.Usuario()
 
+        # ------ SELECCIÓN DE ROL ------
         print("\n---------- ROLES DISPONIBLES ----------")
         roles = lista.listarRoles()
         for rol in roles:
             print(f"{rol[0]}. {rol[1]}")
         rol_id = input("Digita el número de tu rol: ")
 
+        # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
+        # No pedimos cargo si es: 7 (Aseg. Regional), 20 (Aseg. Nacional), 12 (Aprendiz) o 13 (Egresado)
         cargo_id = None
-        if rol_id not in ["7", "12", "13", "20"]:
+        if rol_id not in ["7", "20", "12", "13"]:
             print("\n---------- CARGOS ----------")
             cargos = lista.listarCargos()
             for cargo in cargos:
                 print(f"{cargo[0]}. {cargo[1]}")
             cargo_id = input("Digita el número de tu cargo: ")
 
+        # ------ SELECCIÓN DE REGIONAL Y CENTRO ------
         print("\n---------- REGIONALES DISPONIBLES ----------")
         regionales = lista.listarRegionales()
         for reg in regionales:
@@ -48,6 +53,7 @@ class Acciones:
             
         centro_id = input("Digita el número de tu centro: ")
 
+        # ------ GUARDAR EN BASE DE DATOS ------
         usuario = modelo.Usuario(nombres, apellidos, correo, contrasena, rol_id, cargo_id, centro_id)
         registro = usuario.registrar()
 
@@ -68,6 +74,7 @@ class Acciones:
         if login is not None:
             self.bienvenida(login)
             
+            # Enrutamiento por Roles
             if login[3] == 7: 
                 self.menuAseguramientoRegional(login)
             elif login[3] == 20:
@@ -91,6 +98,9 @@ class Acciones:
         print(f"Fecha de ingreso: {fecha.fechaHoy()}")
         print("*"*55)
 
+    # =================================================================
+    # MENÚ PARA DIRECCIÓN GENERAL (Rol 20)
+    # =================================================================
     def menuDireccionGeneral(self, usuario):
         from programas import acciones_programas
         
@@ -121,16 +131,21 @@ class Acciones:
             print("\n🚧 Opción no válida.")
             self.menuDireccionGeneral(usuario)
 
+    # =================================================================
+    # MENÚ PARA ASEGURAMIENTO REGIONAL (Rol 7)
+    # =================================================================
     def menuAseguramientoRegional(self, usuario):
         from programas import acciones_programas
         from autoevaluaciones import acciones_autoevaluaciones
         from calificaciones import acciones_calificaciones
+        from evidencias import acciones_evidencias # <-- IMPORTAMOS EL NUEVO MÓDULO
         
         print("\n--- ASEGURAMIENTO DE CALIDAD (REGIONAL) ---")
         print("1. Agregar Registro Calificado (RC)")
         print("2. Crear Autoevaluación (PF)")
-        print("3. Renovación RC")
-        print("4. Calificar Evidencias (Mi rol como Evaluador)")
+        print("3. Renovación RC (En construcción)")
+        print("4. Calificar Evidencias")
+        print("5. Subir Evidencias Documentales") # <-- NUEVA OPCIÓN
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -144,11 +159,15 @@ class Acciones:
             acciones_auto.abrirAutoevaluacion(usuario)
             self.menuAseguramientoRegional(usuario)
         elif accion == "3":
-            print("\n🚧 Módulo de Renovación en construcción (Siguiente paso)...")
+            print("\n🚧 Módulo de Renovación en construcción...")
             self.menuAseguramientoRegional(usuario)
         elif accion == "4":
             acciones_cal = acciones_calificaciones.AccionesCalificacion()
             acciones_cal.calificarEvidencias(usuario)
+            self.menuAseguramientoRegional(usuario)
+        elif accion == "5": # <-- LLAMADO A LA NUEVA ACCIÓN
+            acciones_ev = acciones_evidencias.AccionesEvidencia()
+            acciones_ev.cargarEvidencias(usuario)
             self.menuAseguramientoRegional(usuario)
         elif accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
@@ -157,6 +176,9 @@ class Acciones:
             print("\n🚧 Opción no válida.")
             self.menuAseguramientoRegional(usuario)
 
+    # =================================================================
+    # MENÚ PARA OTROS ROLES (Instructores, Aprendices, etc.)
+    # =================================================================
     def menuEvaluador(self, usuario):
         from calificaciones import acciones_calificaciones
 

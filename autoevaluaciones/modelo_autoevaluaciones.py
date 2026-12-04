@@ -1,5 +1,6 @@
 # =====================================================================
 # ARCHIVO: autoevaluaciones/modelo_autoevaluaciones.py
+# DESCRIPCIÓN: Lógica para abrir autoevaluaciones y asignar evaluadores.
 # =====================================================================
 from basededatos import conexion
 import datetime
@@ -15,6 +16,7 @@ class Autoevaluacion:
         self.idCentro = idCentro
 
     def listarRegistrosCalificados(self):
+        # Muestra los registros que ya existen y su fecha de vencimiento
         sql = """
             SELECT r.idRegistro, p.nombrePrograma, r.fechaVencimiento 
             FROM registrocalificado r
@@ -23,6 +25,19 @@ class Autoevaluacion:
         """
         cursor.execute(sql)
         return cursor.fetchall()
+
+    # --- FUNCIÓN QUE FALTABA ---
+    def listarEvaluaciones(self):
+        # Muestra las evaluaciones que ya se han creado (útil para subir evidencias)
+        sql = """
+            SELECT e.idEvaluacion, p.nombrePrograma, e.estadoEvaluacion 
+            FROM evaluacion e
+            INNER JOIN programaformacion p ON e.idPrograma_FK = p.idPrograma
+            ORDER BY e.idEvaluacion
+        """
+        cursor.execute(sql)
+        return cursor.fetchall()
+    # ---------------------------
 
     def crearAutoevaluacion(self):
         fecha_hoy = datetime.date.today()
