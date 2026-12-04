@@ -27,30 +27,67 @@ class AccionesAutoevaluacion:
         resultado = evaluacion.crearAutoevaluacion()
 
         if resultado[0] >= 1:
-            print(f"\n✅ ¡Autoevaluación abierta exitosamente!")
-            print(f"El sistema ha cargado automáticamente las 9 condiciones y los 41 ítems.")
-            print(f"ID de la Autoevaluación: {resultado[1]}")
+            # Quitamos el mensaje de "El sistema ha cargado..." para que sea más limpio
+            print(f"\n✅ Autoevaluación ID {resultado[1]} abierta correctamente.")
             
-            # Ahora llamamos al menú de asignación
+            # Llamamos al menú de asignación pasando el ID de la evaluación
             self.menuAsignacion(resultado[1])
         else:
             print(f"\n❌ Error al abrir la autoevaluación: {resultado[1]}")
 
     def menuAsignacion(self, id_evaluacion):
         print("\n--- ASIGNACIÓN DE EVALUADORES ---")
-        print("Recuerda: Mínimo 4 evaluadores por ítem. El Evaluador 1 es el Responsable Directo.")
-        
-        # Aquí, en un sistema real, buscaríamos los ítems de esta evaluación.
-        # Para el simulador, pediremos el ID del ítem de la tabla evaluacion_item.
-        print("\nPara esta prueba, simulemos que asignamos evaluadores a un ítem.")
-        
         lista = modelo.Autoevaluacion()
-        usuarios = lista.listarUsuariosParaEvaluar()
         
+        # 1. Mostrar los ítems de forma enumerada (1, 2, 3...)
+        items = lista.listarItemsEvaluacion(id_evaluacion)
+        
+        print("\n--- EVIDENCIAS DISPONIBLES PARA EVALUAR ---")
+        for index, item in enumerate(items[:5], start=1):
+            # item[2] es el nombre del ítem. Cortamos el texto a 60 letras.
+            print(f"{index}. {item[2][:60]}...")
+            
+        try:
+            opcion = int(input("\nSelecciona el número de la evidencia a evaluar: "))
+            if opcion < 1 or opcion > len(items[:5]):
+                print("❌ Opción fuera de rango.")
+                return
+            
+            # Rescatamos el ID real de la base de datos usando el índice
+            id_evaluacion_item = items[opcion - 1][0]
+        except ValueError:
+            print("❌ Debes ingresar un número válido.")
+            return
+
+        # 2. Mostrar usuarios disponibles
+        usuarios = lista.listarUsuariosParaEvaluar()
         print("\n--- USUARIOS DISPONIBLES ---")
         for u in usuarios:
-            # u[0]=ID, u[1]=Nombre, u[2]=Apellido, u[3]=Rol
             print(f"{u[0]}. {u[1]} {u[2]} (Rol ID: {u[3]})")
 
-        # (En el siguiente paso programaremos la lógica completa para seleccionar un ítem de la evaluación)
-        print("\n🚧 Lógica de asignación en construcción (Siguiente paso)...")
+        # 3. Lógica de asignación con validación (que no se queden en blanco)
+        print("\nREGLA: El Evaluador 1 es el RESPONSABLE DIRECTO de la evidencia.")
+        evaluador1 = input("Digita el ID del Evaluador 1 (Responsable): ").strip()
+        
+        print("\nREGLA: Los Evaluadores 2, 3 y 4 son PARES (Instructores, Aprendices, etc).")
+        evaluador2 = input("Digita el ID del Evaluador 2: ").strip()
+        evaluador3 = input("Digita el ID del Evaluador 3: ").strip()
+        evaluador4 = input("Digita el ID del Evaluador 4: ").strip()
+
+        if not all([evaluador1, evaluador2, evaluador3, evaluador4]):
+            print("\n❌ Error: No puedes dejar campos vacíos. Intenta de nuevo.")
+            return
+
+        # 4. Guardar en la base de datos
+        res1 = lista.asignarEvaluador(id_evaluacion_item, evaluador1, 1)
+        res2 = lista.asignarEvaluador(id_evaluacion_item, evaluador2, 0)
+        res3 = lista.asignarEvaluador(id_evaluacion_item, evaluador3, 0)
+        res4 = lista.asignarEvaluador(id_evaluacion_item, evaluador4, 0)
+
+        # 5. Verificar resultados (si alguno falla, es porque el ID no existe o está repetido)
+        if res1[0] >= 1 and res2[0] >= 1 and res3[0] >= 1 and res4[0] >= 1:
+            print("\n✅ ¡Los 4 evaluadores han sido asignados correctamente a la evidencia!")
+            print("El Evaluador 1 ha sido marcado como Responsable Principal.")
+        else:
+            print("\n❌ Hubo un error al asignar.")
+            print(f"Detalle: {res1[1] if res1[0] == 0 else 'Revisa los IDs ingresados.'}")

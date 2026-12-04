@@ -99,3 +99,17 @@ class Autoevaluacion:
             return [1, "Evaluador asignado"]
         except Exception as e:
             return [0, f"Error: {e}"]
+
+    # --- INICIO DE LA FUNCIÓN listarItemsEvaluacion() ---
+    # PROPÓSITO: Trae los 41 ítems que se cargaron para esta autoevaluación específica
+    def listarItemsEvaluacion(self, id_evaluacion):
+        sql = """
+            SELECT ei.idEvaluacionItem, i.idItem, i.nombre_item
+            FROM evaluacion_item ei
+            INNER JOIN items i ON ei.idItem_FK = i.idItem
+            WHERE ei.idEvaluacion_FK = %s
+            ORDER BY ei.idEvaluacionItem
+        """
+        cursor.execute(sql, (id_evaluacion,))
+        return cursor.fetchall()
+    # --- FIN DE LA FUNCIÓN listarItemsEvaluacion() ---        
