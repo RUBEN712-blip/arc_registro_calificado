@@ -6,16 +6,15 @@ Proyecto Registro Calificado con Python y MySql por Consola
 """
 # =====================================================================
 # ARCHIVO: main.py
+# DESCRIPCIÓN: Punto de entrada del programa.
 # =====================================================================
 import sys
 import os
 
-# Esto le dice a Python: "Busca los módulos en esta misma carpeta"
-ruta_actual = os.path.dirname(os.path.abspath(__file__))
-if ruta_actual not in sys.path:
-    sys.path.insert(0, ruta_actual)
+# Esta es la línea mágica que le dice a Python: 
+# "Busca los módulos en la carpeta donde está este archivo"
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-# Importamos el menú desde la nueva carpeta
 from menu import principal as menu_principal
 
 if __name__ == "__main__":

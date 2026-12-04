@@ -1,6 +1,5 @@
 # =====================================================================
 # ARCHIVO: usuarios/acciones_usuarios.py
-# DESCRIPCIÓN: Controla los menús de Registro, Login y los menús internos.
 # =====================================================================
 from usuarios import modelo_usuarios as modelo
 from utilidades import fechas as fecha
@@ -16,23 +15,20 @@ class Acciones:
 
         lista = modelo.Usuario()
 
-        # ------ SELECCIÓN DE ROL ------
         print("\n---------- ROLES DISPONIBLES ----------")
         roles = lista.listarRoles()
         for rol in roles:
             print(f"{rol[0]}. {rol[1]}")
         rol_id = input("Digita el número de tu rol: ")
 
-        # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
         cargo_id = None
-        if rol_id not in ["7", "12", "13"]:
+        if rol_id not in ["7", "12", "13", "20"]:
             print("\n---------- CARGOS ----------")
             cargos = lista.listarCargos()
             for cargo in cargos:
                 print(f"{cargo[0]}. {cargo[1]}")
             cargo_id = input("Digita el número de tu cargo: ")
 
-        # ------ NUEVO FLUJO: REGIONAL Y CENTRO ------
         print("\n---------- REGIONALES DISPONIBLES ----------")
         regionales = lista.listarRegionales()
         for reg in regionales:
@@ -52,7 +48,6 @@ class Acciones:
             
         centro_id = input("Digita el número de tu centro: ")
 
-        # ------ GUARDAR EN BASE DE DATOS ------
         usuario = modelo.Usuario(nombres, apellidos, correo, contrasena, rol_id, cargo_id, centro_id)
         registro = usuario.registrar()
 
@@ -73,9 +68,10 @@ class Acciones:
         if login is not None:
             self.bienvenida(login)
             
-            # Lógica de roles
             if login[3] == 7: 
-                self.menuAseguramiento(login)
+                self.menuAseguramientoRegional(login)
+            elif login[3] == 20:
+                self.menuDireccionGeneral(login)
             else:
                 self.menuEvaluador(login)
         else:
@@ -95,36 +91,76 @@ class Acciones:
         print(f"Fecha de ingreso: {fecha.fechaHoy()}")
         print("*"*55)
 
-    # AQUÍ ESTÁ LA FUNCIÓN CON LOS ESPACIOS CORREGIDOS
-    def menuAseguramiento(self, usuario):
+    def menuDireccionGeneral(self, usuario):
         from programas import acciones_programas
-        from autoevaluaciones import acciones_autoevaluaciones
         
-        print("\n--- MENÚ DE ASEGURAMIENTO DE CALIDAD ---")
-        print("1. Crear Registro Calificado (Programa)")
-        print("2. Abrir Autoevaluación")
+        print("\n--- ASEGURAMIENTO DE CALIDAD (DIRECCIÓN GENERAL) ---")
+        print("1. Crear Programa de Formación")
+        print("2. Actualizar Programa de Formación")
+        print("3. Listar Programas de Formación")
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
         
         if accion == "1":
             acciones_prog = acciones_programas.AccionesPrograma()
-            # Le pasamos el usuario para que sepa su centro automáticamente
-            acciones_prog.crearRegistroCalificado(usuario) 
-            self.menuAseguramiento(usuario) 
+            acciones_prog.crearProgramaNacional()
+            self.menuDireccionGeneral(usuario)
         elif accion == "2":
-            acciones_auto = acciones_autoevaluaciones.AccionesAutoevaluacion()
-            acciones_auto.abrirAutoevaluacion(usuario)
-            self.menuAseguramiento(usuario)
+            acciones_prog = acciones_programas.AccionesPrograma()
+            acciones_prog.actualizarProgramaNacional()
+            self.menuDireccionGeneral(usuario)
+        elif accion == "3":
+            acciones_prog = acciones_programas.AccionesPrograma()
+            acciones_prog.listarProgramasNacional()
+            self.menuDireccionGeneral(usuario)
         elif accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
             exit()
         else:
             print("\n🚧 Opción no válida.")
-            self.menuAseguramiento(usuario)
+            self.menuDireccionGeneral(usuario)
+
+    def menuAseguramientoRegional(self, usuario):
+        from programas import acciones_programas
+        from autoevaluaciones import acciones_autoevaluaciones
+        from calificaciones import acciones_calificaciones
+        
+        print("\n--- ASEGURAMIENTO DE CALIDAD (REGIONAL) ---")
+        print("1. Agregar Registro Calificado (RC)")
+        print("2. Crear Autoevaluación (PF)")
+        print("3. Renovación RC")
+        print("4. Calificar Evidencias (Mi rol como Evaluador)")
+        print("0. Cerrar sesión")
+        
+        accion = input("\nElige una opción: ")
+        
+        if accion == "1":
+            acciones_prog = acciones_programas.AccionesPrograma()
+            acciones_prog.crearRegistroCalificado(usuario) 
+            self.menuAseguramientoRegional(usuario) 
+        elif accion == "2":
+            acciones_auto = acciones_autoevaluaciones.AccionesAutoevaluacion()
+            acciones_auto.abrirAutoevaluacion(usuario)
+            self.menuAseguramientoRegional(usuario)
+        elif accion == "3":
+            print("\n🚧 Módulo de Renovación en construcción (Siguiente paso)...")
+            self.menuAseguramientoRegional(usuario)
+        elif accion == "4":
+            acciones_cal = acciones_calificaciones.AccionesCalificacion()
+            acciones_cal.calificarEvidencias(usuario)
+            self.menuAseguramientoRegional(usuario)
+        elif accion == "0" or accion.lower() == "salir":
+            print(f"\nOk, hasta pronto!!!...")
+            exit()
+        else:
+            print("\n🚧 Opción no válida.")
+            self.menuAseguramientoRegional(usuario)
 
     def menuEvaluador(self, usuario):
-        print("\n--- MENU PRINCIPAL ---")
+        from calificaciones import acciones_calificaciones
+
+        print("\n--- MENU PRINCIPAL (EVALUADOR) ---")
         print("1. Calificar evidencias")
         print("0. Cerrar sesión")
         
@@ -134,8 +170,8 @@ class Acciones:
             print(f"\nOk, hasta pronto!!!...")
             exit()
         elif accion == "1":
-            print("\n--- Calificar evidencias ---")
-            print("No hay autoevaluaciones creadas")
+            acciones_cal = acciones_calificaciones.AccionesCalificacion()
+            acciones_cal.calificarEvidencias(usuario)
             self.menuEvaluador(usuario)
         else:
             print("\nOpción no válida")
