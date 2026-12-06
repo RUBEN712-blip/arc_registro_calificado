@@ -13,23 +13,25 @@ class Evidencia:
     def __init__(self, idEvaluacion=""):
         self.idEvaluacion = idEvaluacion
 
-    # --- INICIO DE LA FUNCIÓN listarItemsSinEvidencia() ---
-    # PROPÓSITO: Muestra los ítems de una autoevaluación que AÚN NO tienen archivo subido.
-    def listarItemsSinEvidencia(self):
+    # --- LISTAR CONDICIONES ---
+    def listarCondiciones(self):
+        cursor.execute("SELECT idCondicion, nombreCondicion FROM condicion ORDER BY idCondicion")
+        return cursor.fetchall()
+
+    # --- LISTAR ITEMS DE UNA CONDICIÓN ESPECÍFICA (SIN EVIDENCIA) ---
+    def listarItemsPorCondicion(self, id_condicion):
         sql = """
-            SELECT ei.idEvaluacionItem, c.nombreCondicion, i.nombre_item
+            SELECT ei.idEvaluacionItem, i.codigo, i.nombre_item
             FROM evaluacion_item ei
             INNER JOIN items i ON ei.idItem_FK = i.idItem
-            INNER JOIN condicion c ON i.idCondicion_FK = c.idCondicion
             LEFT JOIN evidencias e ON ei.idEvaluacionItem = e.idEvaluacionItem_FK
-            WHERE ei.idEvaluacion_FK = %s AND e.idEvidencia IS NULL
+            WHERE ei.idEvaluacion_FK = %s AND i.idCondicion_FK = %s AND e.idEvidencia IS NULL
+            ORDER BY i.codigo
         """
-        cursor.execute(sql, (self.idEvaluacion,))
+        cursor.execute(sql, (self.idEvaluacion, id_condicion))
         return cursor.fetchall()
-    # --- FIN DE LA FUNCIÓN listarItemsSinEvidencia() ---
 
-    # --- INICIO DE LA FUNCIÓN subirEvidencia() ---
-    # PROPÓSITO: Guarda el registro del archivo subido en la base de datos.
+    # --- SUBIR EVIDENCIA ---
     def subirEvidencia(self, idEvaluacionItem, nombre_archivo):
         fecha_hoy = datetime.date.today()
         ruta_simulada = f"/uploads/evidencias/{nombre_archivo}"
@@ -45,4 +47,3 @@ class Evidencia:
             return [1, "Evidencia cargada exitosamente."]
         except Exception as e:
             return [0, f"Error al subir: {e}"]
-    # --- FIN DE LA FUNCIÓN subirEvidencia() ---

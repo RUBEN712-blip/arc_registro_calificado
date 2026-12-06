@@ -16,9 +16,16 @@ class Programa:
         self.numeroResolucion = numeroResolucion
         self.fecha_inicio = fecha_inicio
 
+    # --- LISTAR PROGRAMAS (Incluye el código) ---
     def listarProgramas(self):
-        cursor.execute("SELECT idPrograma, nombrePrograma, version, modalidad, oferta FROM programaformacion ORDER BY idPrograma")
+        cursor.execute("SELECT idPrograma, codigoPrograma, nombrePrograma, version, modalidad FROM programaformacion ORDER BY idPrograma")
         return cursor.fetchall()
+
+    # --- BUSCAR ID USANDO EL CÓDIGO (Para crear el Registro Calificado) ---
+    def buscarIdPorCodigo(self, codigo):
+        cursor.execute("SELECT idPrograma FROM programaformacion WHERE codigoPrograma = %s", (codigo,))
+        res = cursor.fetchone()
+        return res[0] if res else None
 
     def listarCentros(self):
         sql = """
@@ -70,14 +77,14 @@ class Programa:
         except Exception as e:
             return [0, self, None, None, None, e]
 
-    # --- FUNCIONES PARA DIRECCIÓN GENERAL ---
-    def crearPrograma(self, nombre, version, modalidad, oferta, nivel, duracion):
+    # --- CREAR PROGRAMA NACIONAL (Incluye el código) ---
+    def crearPrograma(self, codigo, nombre, version, modalidad, oferta, nivel, duracion):
         sql = """
-            INSERT INTO programaformacion (nombrePrograma, version, modalidad, oferta, nivel, duracion) 
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO programaformacion (codigoPrograma, nombrePrograma, version, modalidad, oferta, nivel, duracion) 
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
         try:
-            cursor.execute(sql, (nombre, version, modalidad, oferta, nivel, duracion))
+            cursor.execute(sql, (codigo, nombre, version, modalidad, oferta, nivel, duracion))
             database.commit()
             return [1, "OK"]
         except Exception as e:

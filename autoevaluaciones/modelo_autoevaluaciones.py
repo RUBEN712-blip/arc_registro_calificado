@@ -1,6 +1,7 @@
 # =====================================================================
 # ARCHIVO: autoevaluaciones/modelo_autoevaluaciones.py
-# DESCRIPCIÓN: Lógica para abrir autoevaluaciones y asignar evaluadores.
+# DESCRIPCIÓN: Lógica para abrir autoevaluaciones y asignar evaluadores
+# basados en la matriz oficial.
 # =====================================================================
 from basededatos import conexion
 import datetime
@@ -15,8 +16,8 @@ class Autoevaluacion:
         self.idUsuario = idUsuario
         self.idCentro = idCentro
 
+    # --- LISTAR REGISTROS CALIFICADOS ---
     def listarRegistrosCalificados(self):
-        # Muestra los registros que ya existen y su fecha de vencimiento
         sql = """
             SELECT r.idRegistro, p.nombrePrograma, r.fechaVencimiento 
             FROM registrocalificado r
@@ -26,9 +27,8 @@ class Autoevaluacion:
         cursor.execute(sql)
         return cursor.fetchall()
 
-    # --- FUNCIÓN QUE FALTABA ---
+    # --- LISTAR EVALUACIONES CREADAS ---
     def listarEvaluaciones(self):
-        # Muestra las evaluaciones que ya se han creado (útil para subir evidencias)
         sql = """
             SELECT e.idEvaluacion, p.nombrePrograma, e.estadoEvaluacion 
             FROM evaluacion e
@@ -37,8 +37,8 @@ class Autoevaluacion:
         """
         cursor.execute(sql)
         return cursor.fetchall()
-    # ---------------------------
 
+    # --- CREAR UNA NUEVA AUTOEVALUACIÓN ---
     def crearAutoevaluacion(self):
         fecha_hoy = datetime.date.today()
         cursor.execute("SELECT idPrograma FROM registrocalificado WHERE idRegistro = %s", (self.idRegistro,))
@@ -64,6 +64,7 @@ class Autoevaluacion:
         except Exception as e:
             return [0, f"Error: {e}"]
 
+    # --- CARGAR LOS 41 ITEMS AL CREAR LA EVALUACIÓN ---
     def cargarItemsEvaluacion(self, id_evaluacion):
         cursor.execute("SELECT idItem FROM items")
         items = cursor.fetchall()
@@ -76,11 +77,25 @@ class Autoevaluacion:
             cursor.execute(sql, (id_evaluacion, item[0]))
         database.commit()
 
+    # --- LISTAR USUARIOS (Para la asignación manual antigua) ---
     def listarUsuariosParaEvaluar(self):
         sql = "SELECT idUsuario, decrypt_data(nombres), decrypt_data(apellidos), idRol FROM usuario WHERE estado = 'Activo'"
         cursor.execute(sql)
         return cursor.fetchall()
 
+    # --- LISTAR ITEMS DE UNA EVALUACIÓN ---
+    def listarItemsEvaluacion(self, id_evaluacion):
+        sql = """
+            SELECT ei.idEvaluacionItem, i.idItem, i.nombre_item
+            FROM evaluacion_item ei
+            INNER JOIN items i ON ei.idItem_FK = i.idItem
+            WHERE ei.idEvaluacion_FK = %s
+            ORDER BY ei.idEvaluacionItem
+        """
+        cursor.execute(sql, (id_evaluacion,))
+        return cursor.fetchall()
+
+    # --- ASIGNAR EVALUADOR MANUAL (Por si se necesita después) ---
     def asignarEvaluador(self, id_evaluacion_item, id_evaluador, es_responsable):
         sql = """
             INSERT INTO asignacion_evaluador 
@@ -96,13 +111,42 @@ class Autoevaluacion:
         except Exception as e:
             return [0, f"Error: {e}"]
 
-    def listarItemsEvaluacion(self, id_evaluacion):
-        sql = """
-            SELECT ei.idEvaluacionItem, i.idItem, i.nombre_item
-            FROM evaluacion_item ei
-            INNER JOIN items i ON ei.idItem_FK = i.idItem
-            WHERE ei.idEvaluacion_FK = %s
-            ORDER BY ei.idEvaluacionItem
-        """
-        cursor.execute(sql, (id_evaluacion,))
-        return cursor.fetchall()
+    # --- ¡AQUÍ ESTÁ LA FUNCIÓN QUE FALTABA! ---
+    # ASIGNACIÓN AUTOMÁTICA BASADA EN LA MATRIZ DEL SENA
+    def asignarEvaluadoresAutomatico(self, id_evaluacion, id_centro):
+        # 1. Buscamos todos los items de esta evaluación
+        cursor.execute("SELECT idEvaluacionItem, idItem_FK FROM evaluacion_item WHERE idEvaluacion_FK = %s", (id_evaluacion,))
+        items_evaluacion = cursor.fetchall()
+
+        asignados = 0
+
+        for eval_item in items_evaluacion:
+            id_eval_item = eval_item[0]
+            id_item = eval_item[1]
+
+            # 2. Buscamos qué roles deben evaluar este ítem en la matriz
+            cursor.execute("SELECT idRol_FK, es_responsable FROM matriz_evaluadores WHERE idItem_FK = %s", (id_item,))
+            roles_requeridos = cursor.fetchall()
+
+            for req in roles_requeridos:
+                id_rol = req[0]
+                es_responsable = req[1]
+
+                # 3. Buscamos un usuario con ese rol y ese centro
+                sql_user = "SELECT idUsuario FROM usuario WHERE idRol = %s AND idCentroF_fk = %s LIMIT 1"
+                cursor.execute(sql_user, (id_rol, id_centro))
+                user = cursor.fetchone()
+
+                if user:
+                    id_usuario = user[0]
+                    # Insertamos en la tabla de asignación
+                    sql_insert = """
+                        INSERT IGNORE INTO asignacion_evaluador 
+                        (idEvaluacionItem_FK, idEvaluador_FK, es_responsable_principal) 
+                        VALUES (%s, %s, %s)
+                    """
+                    cursor.execute(sql_insert, (id_eval_item, id_usuario, es_responsable))
+                    asignados += 1
+        
+        database.commit()
+        return asignados

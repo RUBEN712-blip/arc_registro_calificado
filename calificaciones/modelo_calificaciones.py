@@ -13,11 +13,10 @@ class Calificacion:
     def __init__(self, idUsuario=""):
         self.idUsuario = idUsuario
 
-    # --- INICIO DE LA FUNCIÓN listarEvidenciasPendientes() ---
     def listarEvidenciasPendientes(self):
-        # Busca evidencias que YA TIENEN ARCHIVO SUBIDO y que están asignadas a este evaluador
+        # Agregamos i.codigo a la consulta SQL
         sql = """
-            SELECT ae.idEvaluacionItem_FK, i.nombre_item, c.nombreCondicion, ae.es_responsable_principal
+            SELECT ae.idEvaluacionItem_FK, i.codigo, i.nombre_item, c.nombreCondicion, ae.es_responsable_principal
             FROM asignacion_evaluador ae
             INNER JOIN evaluacion_item ei ON ae.idEvaluacionItem_FK = ei.idEvaluacionItem
             INNER JOIN items i ON ei.idItem_FK = i.idItem
@@ -29,9 +28,7 @@ class Calificacion:
         """
         cursor.execute(sql, (self.idUsuario,))
         return cursor.fetchall()
-    # --- FIN DE LA FUNCIÓN listarEvidenciasPendientes() ---
 
-    # --- INICIO DE LA FUNCIÓN guardarCalificacion() ---
     def guardarCalificacion(self, idEvaluacionItem, nota, observacion):
         sql = """
             INSERT INTO calificacion_detalle 
@@ -45,11 +42,8 @@ class Calificacion:
             return [1, "Calificación guardada exitosamente."]
         except Exception as e:
             return [0, f"Error al guardar: {e}"]
-    # --- FIN DE LA FUNCIÓN guardarCalificacion() ---
 
-    # --- INICIO DE LA FUNCIÓN actualizarPromedio() ---
     def actualizarPromedio(self, idEvaluacionItem):
-        # Calcula el promedio de las notas que llevan los evaluadores para este ítem
         sql = "SELECT AVG(calificacion), COUNT(idDetalle) FROM calificacion_detalle WHERE idEvaluacionItem_FK = %s"
         cursor.execute(sql, (idEvaluacionItem,))
         res = cursor.fetchone()
@@ -59,12 +53,8 @@ class Calificacion:
             cantidad = res[1]
             cursor.execute("UPDATE evaluacion_item SET calificacion_promedio = %s, cantidad_evaluadores = %s WHERE idEvaluacionItem = %s", (promedio, cantidad, idEvaluacionItem))
             database.commit()
-    # --- FIN DE LA FUNCIÓN actualizarPromedio() ---
 
-    # --- INICIO DE LA FUNCIÓN calcularNotaFinal() ---
-    # PROPÓSITO: Calcula el promedio por condición y aplica el porcentaje de ponderación.
     def calcularNotaFinal(self, id_evaluacion):
-        # 1. Buscamos el promedio de cada condición en esta evaluación
         sql = """
             SELECT c.idCondicion, c.nombreCondicion, c.ponderacion, AVG(ei.calificacion_promedio) as promedio
             FROM condicion c
@@ -78,19 +68,17 @@ class Calificacion:
         resultados = cursor.fetchall()
 
         if not resultados:
-            return None # No hay notas aún
+            return None
 
         nota_total = 0.0
         reporte = []
 
-        # 2. Calculamos la ponderación matemática
         for fila in resultados:
             id_cond = fila[0]
             nombre_cond = fila[1]
             ponderacion = float(fila[2])
             promedio_cond = float(fila[3])
 
-            # La fórmula es: (Promedio * Porcentaje) / 100
             aporte = (promedio_cond * ponderacion) / 100.0
             nota_total += aporte
 
@@ -106,4 +94,3 @@ class Calificacion:
             "reporte": reporte,
             "nota_final": round(nota_total, 2)
         }
-    # --- FIN DE LA FUNCIÓN calcularNotaFinal() ---

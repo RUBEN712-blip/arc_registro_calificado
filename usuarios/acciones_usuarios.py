@@ -128,14 +128,14 @@ class Acciones:
         print("*"*55)
 
     # =================================================================
-    # MENÚ PARA DIRECCIÓN GENERAL (Rol 20) - ¡ACTUALIZADO!
+    # MENÚ PARA DIRECCIÓN GENERAL (Rol 20)
     # =================================================================
     def menuDireccionGeneral(self, usuario):
         from programas import acciones_programas
         
-        print("\n--- ASEGURAMIENTO DE CALIDAD DIRECCIÓN GENERAL ---")
-        print("1. Cargar Nuevo Programa de Formación ")
-        print("2. Listar Programas de Formación")
+        print("\n--- ASEGURAMIENTO DE CALIDAD - DIRECCIÓN GENERAL ---")
+        print("1. Cargar Nuevo Programa de Formación")
+        print("2. Listar Programas del Catálogo")
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -165,12 +165,12 @@ class Acciones:
         from evidencias import acciones_evidencias
         
         print("\n--- ASEGURAMIENTO DE CALIDAD REGIONAL ---")
-        print("1. Agregar Registro Calificado ")
+        print("1. Agregar Registro Calificado")
         print("2. Crear Autoevaluación Programa de Formación")
         print("3. Renovación RC (En construcción)")
         print("4. Calificar Evidencias")
-        print("5. Subir Evidencias Documentales")
-        print("6. Ver Reporte Final de Ponderación")
+        print("5. Cargar Evidencias de la Autoevaluación") # <-- Nombre cambiado
+        print("6. Consultar Resultados de la Autoevaluación") # <-- Nombre cambiado
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -211,7 +211,7 @@ class Acciones:
     def menuEvaluador(self, usuario):
         from calificaciones import acciones_calificaciones
 
-        print("\n--- MENU PRINCIPAL EVALUADOR ---")
+        print("\n--- MENU PRINCIPAL - EVALUADOR ---")
         print("1. Calificar evidencias")
         print("0. Cerrar sesión")
         
