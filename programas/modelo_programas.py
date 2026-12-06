@@ -38,11 +38,9 @@ class Programa:
         fecha_inicio_dt = datetime.datetime.strptime(self.fecha_inicio, "%Y-%m-%d").date()
         
         try:
-            # Fórmulas del tablero del profesor
             fecha_fin_dt = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 7)
             fecha_renovacion = fecha_fin_dt - datetime.timedelta(days=367)
             
-            # Fecha 1ra Autoevaluación (+ 2.5 años = 30 meses)
             mes_auto1 = fecha_inicio_dt.month + 6
             año_auto1 = fecha_inicio_dt.year + 2
             if mes_auto1 > 12:
@@ -50,11 +48,9 @@ class Programa:
                 año_auto1 += 1
             fecha_auto1 = fecha_inicio_dt.replace(year=año_auto1, month=mes_auto1)
             
-            # Fecha 2da Autoevaluación (+ 5 años)
             fecha_auto2 = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 5)
             
         except ValueError:
-            # Manejo por si es 29 de febrero
             fecha_fin_dt = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 7, day=28)
             fecha_renovacion = fecha_fin_dt - datetime.timedelta(days=367)
             fecha_auto1 = fecha_inicio_dt.replace(year=fecha_inicio_dt.year + 2, day=28)
@@ -84,14 +80,5 @@ class Programa:
             cursor.execute(sql, (nombre, version, modalidad, oferta, nivel, duracion))
             database.commit()
             return [1, "OK"]
-        except Exception as e:
-            return [0, str(e)]
-
-    def actualizarVersion(self, idPrograma, nueva_version):
-        sql = "UPDATE programaformacion SET version = %s WHERE idPrograma = %s"
-        try:
-            cursor.execute(sql, (nueva_version, idPrograma))
-            database.commit()
-            return [cursor.rowcount, "OK"]
         except Exception as e:
             return [0, str(e)]

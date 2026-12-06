@@ -19,27 +19,50 @@ class Acciones:
         # ------ SELECCIÓN DE ROL ------
         print("\n---------- ROLES DISPONIBLES ----------")
         roles = lista.listarRoles()
-        for rol in roles:
-            print(f"{rol[0]}. {rol[1]}")
-        rol_id = input("Digita el número de tu rol: ")
+        
+        for index, rol in enumerate(roles, start=1):
+            print(f"{index}. {rol[1]}")
+            
+        try:
+            opcion_rol = int(input("\nDigita el número de tu rol: "))
+            if opcion_rol < 1 or opcion_rol > len(roles):
+                print("❌ Opción inválida.")
+                return
+            rol_id = roles[opcion_rol - 1][0]
+        except ValueError:
+            print("❌ Debes ingresar un número válido.")
+            return
 
         # ------ LÓGICA INTELIGENTE PARA EL CARGO ------
-        # No pedimos cargo si es: 7 (Aseg. Regional), 20 (Aseg. Nacional), 12 (Aprendiz) o 13 (Egresado)
         cargo_id = None
-        if rol_id not in ["7", "20", "12", "13"]:
+        if str(rol_id) not in ["7", "20", "12", "13"]:
             print("\n---------- CARGOS ----------")
             cargos = lista.listarCargos()
-            for cargo in cargos:
-                print(f"{cargo[0]}. {cargo[1]}")
-            cargo_id = input("Digita el número de tu cargo: ")
+            for index, cargo in enumerate(cargos, start=1):
+                print(f"{index}. {cargo[1]}")
+            
+            try:
+                opcion_cargo = int(input("Digita el número de tu cargo: "))
+                if 1 <= opcion_cargo <= len(cargos):
+                    cargo_id = cargos[opcion_cargo - 1][0]
+            except ValueError:
+                print("❌ Cargo inválido, se dejará en blanco.")
 
         # ------ SELECCIÓN DE REGIONAL Y CENTRO ------
         print("\n---------- REGIONALES DISPONIBLES ----------")
         regionales = lista.listarRegionales()
-        for reg in regionales:
-            print(f"{reg[0]}. {reg[1]}")
+        for index, reg in enumerate(regionales, start=1):
+            print(f"{index}. {reg[1]}")
         
-        regional_id = input("Digita el número de la regional: ")
+        try:
+            opcion_reg = int(input("Digita el número de la regional: "))
+            if opcion_reg < 1 or opcion_reg > len(regionales):
+                print("❌ Opción inválida.")
+                return
+            regional_id = regionales[opcion_reg - 1][0]
+        except ValueError:
+            print("❌ Debes ingresar un número válido.")
+            return
 
         print("\n---------- CENTROS DE ESA REGIONAL ----------")
         centros = lista.listarCentrosPorRegional(regional_id)
@@ -48,12 +71,19 @@ class Acciones:
             print("❌ No hay centros registrados en esta regional.")
             return 
             
-        for centro in centros:
-            print(f"{centro[0]}. {centro[1]}")
+        for index, centro in enumerate(centros, start=1):
+            print(f"{index}. {centro[1]}")
             
-        centro_id = input("Digita el número de tu centro: ")
+        try:
+            opcion_centro = int(input("Digita el número de tu centro: "))
+            if opcion_centro < 1 or opcion_centro > len(centros):
+                print("❌ Opción inválida.")
+                return
+            centro_id = centros[opcion_centro - 1][0]
+        except ValueError:
+            print("❌ Debes ingresar un número válido.")
+            return
 
-        # ------ GUARDAR EN BASE DE DATOS ------
         usuario = modelo.Usuario(nombres, apellidos, correo, contrasena, rol_id, cargo_id, centro_id)
         registro = usuario.registrar()
 
@@ -74,7 +104,6 @@ class Acciones:
         if login is not None:
             self.bienvenida(login)
             
-            # Enrutamiento por Roles
             if login[3] == 7: 
                 self.menuAseguramientoRegional(login)
             elif login[3] == 20:
@@ -99,15 +128,14 @@ class Acciones:
         print("*"*55)
 
     # =================================================================
-    # MENÚ PARA DIRECCIÓN GENERAL (Rol 20)
+    # MENÚ PARA DIRECCIÓN GENERAL (Rol 20) - ¡ACTUALIZADO!
     # =================================================================
     def menuDireccionGeneral(self, usuario):
         from programas import acciones_programas
         
-        print("\n--- ASEGURAMIENTO DE CALIDAD (DIRECCIÓN GENERAL) ---")
-        print("1. Crear Programa de Formación")
-        print("2. Actualizar Programa de Formación")
-        print("3. Listar Programas de Formación")
+        print("\n--- ASEGURAMIENTO DE CALIDAD DIRECCIÓN GENERAL ---")
+        print("1. Cargar Nuevo Programa de Formación ")
+        print("2. Listar Programas de Formación")
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -117,10 +145,6 @@ class Acciones:
             acciones_prog.crearProgramaNacional()
             self.menuDireccionGeneral(usuario)
         elif accion == "2":
-            acciones_prog = acciones_programas.AccionesPrograma()
-            acciones_prog.actualizarProgramaNacional()
-            self.menuDireccionGeneral(usuario)
-        elif accion == "3":
             acciones_prog = acciones_programas.AccionesPrograma()
             acciones_prog.listarProgramasNacional()
             self.menuDireccionGeneral(usuario)
@@ -138,14 +162,15 @@ class Acciones:
         from programas import acciones_programas
         from autoevaluaciones import acciones_autoevaluaciones
         from calificaciones import acciones_calificaciones
-        from evidencias import acciones_evidencias # <-- IMPORTAMOS EL NUEVO MÓDULO
+        from evidencias import acciones_evidencias
         
-        print("\n--- ASEGURAMIENTO DE CALIDAD (REGIONAL) ---")
-        print("1. Agregar Registro Calificado (RC)")
-        print("2. Crear Autoevaluación (PF)")
+        print("\n--- ASEGURAMIENTO DE CALIDAD REGIONAL ---")
+        print("1. Agregar Registro Calificado ")
+        print("2. Crear Autoevaluación Programa de Formación")
         print("3. Renovación RC (En construcción)")
         print("4. Calificar Evidencias")
-        print("5. Subir Evidencias Documentales") # <-- NUEVA OPCIÓN
+        print("5. Subir Evidencias Documentales")
+        print("6. Ver Reporte Final de Ponderación")
         print("0. Cerrar sesión")
         
         accion = input("\nElige una opción: ")
@@ -165,9 +190,13 @@ class Acciones:
             acciones_cal = acciones_calificaciones.AccionesCalificacion()
             acciones_cal.calificarEvidencias(usuario)
             self.menuAseguramientoRegional(usuario)
-        elif accion == "5": # <-- LLAMADO A LA NUEVA ACCIÓN
+        elif accion == "5":
             acciones_ev = acciones_evidencias.AccionesEvidencia()
             acciones_ev.cargarEvidencias(usuario)
+            self.menuAseguramientoRegional(usuario)
+        elif accion == "6":
+            acciones_cal = acciones_calificaciones.AccionesCalificacion()
+            acciones_cal.verReporteFinal()
             self.menuAseguramientoRegional(usuario)
         elif accion == "0" or accion.lower() == "salir":
             print(f"\nOk, hasta pronto!!!...")
@@ -177,12 +206,12 @@ class Acciones:
             self.menuAseguramientoRegional(usuario)
 
     # =================================================================
-    # MENÚ PARA OTROS ROLES (Instructores, Aprendices, etc.)
+    # MENÚ PARA OTROS ROLES (Evaluadores, Aprendices, Instructores)
     # =================================================================
     def menuEvaluador(self, usuario):
         from calificaciones import acciones_calificaciones
 
-        print("\n--- MENU PRINCIPAL (EVALUADOR) ---")
+        print("\n--- MENU PRINCIPAL EVALUADOR ---")
         print("1. Calificar evidencias")
         print("0. Cerrar sesión")
         

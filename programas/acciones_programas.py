@@ -1,5 +1,6 @@
 # =====================================================================
 # ARCHIVO: programas/acciones_programas.py
+# DESCRIPCIÓN: Menús interactivos para la gestión de programas.
 # =====================================================================
 from programas import modelo_programas as modelo
 
@@ -49,9 +50,9 @@ class AccionesPrograma:
             print(f"ID: {prog[0]} | {prog[1]} ({prog[2]}) - {prog[3]} - Oferta: {prog[4]}")
         
     def crearProgramaNacional(self):
-        print("\n--- CREAR PROGRAMA NACIONAL ---")
+        print("\n--- CARGAR NUEVO PROGRAMA AL CATÁLOGO NACIONAL ---")
         nombre = input("Nombre del programa: ")
-        version = input("Versión (ej. V1): ")
+        version = input("Versión (ej. V1, V2): ")
         
         print("Modalidad:\n1. Presencial\n2. Virtual\n3. A Distancia")
         mod_op = input("Elige (1-3): ")
@@ -69,17 +70,5 @@ class AccionesPrograma:
         res = lista.crearPrograma(nombre, version, modalidad, oferta, nivel, duracion)
         if res[0] >= 1:
             print("\n✅ Programa creado exitosamente en el catálogo nacional.")
-        else:
-            print(f"\n❌ Error: {res[1]}")
-
-    def actualizarProgramaNacional(self):
-        print("\n--- ACTUALIZAR PROGRAMA ---")
-        id_prog = input("Digita el ID del programa a actualizar: ")
-        nueva_version = input("Digita la nueva versión (ej. V2): ")
-        
-        lista = modelo.Programa()
-        res = lista.actualizarVersion(id_prog, nueva_version)
-        if res[0] >= 1:
-            print("\n✅ Versión actualizada correctamente.")
         else:
             print(f"\n❌ Error: {res[1]}")

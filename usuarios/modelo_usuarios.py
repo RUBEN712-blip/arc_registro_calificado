@@ -81,9 +81,14 @@ class Usuario:
         """
         cursor.execute(sql, (idRegional,))
         return cursor.fetchall()
+    
     def listarRoles(self):
-        # ¡OJO AQUÍ! Buscamos en la tabla 'rol' y traemos idRol y nombreRol
-        cursor.execute("SELECT idRol, nombreRol FROM rol ORDER BY idRol")
+        # Orden personalizado: 20 (Nacional), 7 (Regional), 1 (Subdirector), luego los demás.
+        sql = """
+            SELECT idRol, nombreRol FROM rol 
+            ORDER BY FIELD(idRol, 20, 7, 1, 3, 4, 8, 9, 2, 5, 6, 15, 17, 18, 19, 10, 11, 16, 12, 13, 14)
+        """
+        cursor.execute(sql)
         return cursor.fetchall()
 
     def listarCargos(self):
