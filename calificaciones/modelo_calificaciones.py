@@ -54,6 +54,21 @@ class Calificacion:
             cursor.execute("UPDATE evaluacion_item SET calificacion_promedio = %s, cantidad_evaluadores = %s WHERE idEvaluacionItem = %s", (promedio, cantidad, idEvaluacionItem))
             database.commit()
 
+        # --- NUEVA FUNCIÓN PARA EL HISTÓRICO ---
+    def listarHistorico(self):
+        sql = """
+            SELECT i.codigo, i.nombre_item, c.nombreCondicion, cd.calificacion, cd.fecha_registro
+            FROM calificacion_detalle cd
+            INNER JOIN evaluacion_item ei ON cd.idEvaluacionItem_FK = ei.idEvaluacionItem
+            INNER JOIN items i ON ei.idItem_FK = i.idItem
+            INNER JOIN condicion c ON i.idCondicion_FK = c.idCondicion
+            WHERE cd.idEvaluador_FK = %s
+            ORDER BY cd.fecha_registro DESC
+        """
+        cursor.execute(sql, (self.idUsuario,))
+        return cursor.fetchall()
+    
+    
     def calcularNotaFinal(self, id_evaluacion):
         sql = """
             SELECT c.idCondicion, c.nombreCondicion, c.ponderacion, AVG(ei.calificacion_promedio) as promedio

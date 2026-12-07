@@ -13,12 +13,26 @@ class Evidencia:
     def __init__(self, idEvaluacion=""):
         self.idEvaluacion = idEvaluacion
 
-    # --- LISTAR CONDICIONES ---
-    def listarCondiciones(self):
-        cursor.execute("SELECT idCondicion, nombreCondicion FROM condicion ORDER BY idCondicion")
+    # --- NUEVA FUNCIÓN: LISTAR CONDICIONES CON PROGRESO ---
+    def listarCondicionesConProgreso(self):
+        # Esta consulta SQL cuenta cuántos ítems tiene cada condición y cuántos ya tienen evidencia
+        sql = """
+            SELECT 
+                c.idCondicion, 
+                c.nombreCondicion, 
+                COUNT(DISTINCT i.idItem) AS total_items,
+                COUNT(DISTINCT e.idEvidencia) AS items_subidos
+            FROM condicion c
+            LEFT JOIN items i ON c.idCondicion = i.idCondicion_FK
+            LEFT JOIN evaluacion_item ei ON i.idItem = ei.idItem_FK AND ei.idEvaluacion_FK = %s
+            LEFT JOIN evidencias e ON ei.idEvaluacionItem = e.idEvaluacionItem_FK
+            GROUP BY c.idCondicion, c.nombreCondicion
+            ORDER BY c.idCondicion
+        """
+        cursor.execute(sql, (self.idEvaluacion,))
         return cursor.fetchall()
 
-    # --- LISTAR ITEMS DE UNA CONDICIÓN ESPECÍFICA (SIN EVIDENCIA) ---
+    # --- MANTENEMOS LA FUNCIÓN PARA LISTAR LOS ÍTEMS DE UNA CONDICIÓN ---
     def listarItemsPorCondicion(self, id_condicion):
         sql = """
             SELECT ei.idEvaluacionItem, i.codigo, i.nombre_item
@@ -31,7 +45,6 @@ class Evidencia:
         cursor.execute(sql, (self.idEvaluacion, id_condicion))
         return cursor.fetchall()
 
-    # --- SUBIR EVIDENCIA ---
     def subirEvidencia(self, idEvaluacionItem, nombre_archivo):
         fecha_hoy = datetime.date.today()
         ruta_simulada = f"/uploads/evidencias/{nombre_archivo}"
