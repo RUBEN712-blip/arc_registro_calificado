@@ -1,7 +1,6 @@
 # =====================================================================
 # ARCHIVO: calificaciones/modelo_calificaciones.py
-# DESCRIPCIÓN: Lógica para consultar evidencias, guardar notas y 
-# calcular la ponderación final del programa.
+# DESCRIPCIÓN: Lógica para consultar evidencias, guardar notas y calcular promedios.
 # =====================================================================
 from basededatos import conexion
 
@@ -13,8 +12,25 @@ class Calificacion:
     def __init__(self, idUsuario=""):
         self.idUsuario = idUsuario
 
-    def listarEvidenciasPendientes(self):
-        # Agregamos i.codigo a la consulta SQL
+    # --- NUEVA FUNCIÓN: Lista las evaluaciones que tienen pendientes ---
+    def listarEvaluacionesPendientes(self):
+        sql = """
+            SELECT e.idEvaluacion, p.nombrePrograma, COUNT(ae.idEvaluacionItem_FK) as total_pendientes
+            FROM asignacion_evaluador ae
+            INNER JOIN evaluacion_item ei ON ae.idEvaluacionItem_FK = ei.idEvaluacionItem
+            INNER JOIN evaluacion e ON ei.idEvaluacion_FK = e.idEvaluacion
+            INNER JOIN programaformacion p ON e.idPrograma_FK = p.idPrograma
+            INNER JOIN evidencias ev ON ei.idEvaluacionItem = ev.idEvaluacionItem_FK
+            LEFT JOIN calificacion_detalle cd 
+                ON ae.idEvaluacionItem_FK = cd.idEvaluacionItem_FK AND ae.idEvaluador_FK = cd.idEvaluador_FK
+            WHERE ae.idEvaluador_FK = %s AND cd.idDetalle IS NULL
+            GROUP BY e.idEvaluacion, p.nombrePrograma
+        """
+        cursor.execute(sql, (self.idUsuario,))
+        return cursor.fetchall()
+
+    # --- ACTUALIZADA: Pide el id_evaluacion para filtrar ---
+    def listarEvidenciasPendientes(self, id_evaluacion):
         sql = """
             SELECT ae.idEvaluacionItem_FK, i.codigo, i.nombre_item, c.nombreCondicion, ae.es_responsable_principal
             FROM asignacion_evaluador ae
@@ -24,9 +40,10 @@ class Calificacion:
             INNER JOIN evidencias ev ON ei.idEvaluacionItem = ev.idEvaluacionItem_FK
             LEFT JOIN calificacion_detalle cd 
                 ON ae.idEvaluacionItem_FK = cd.idEvaluacionItem_FK AND ae.idEvaluador_FK = cd.idEvaluador_FK
-            WHERE ae.idEvaluador_FK = %s AND cd.idDetalle IS NULL
+            WHERE ae.idEvaluador_FK = %s AND ei.idEvaluacion_FK = %s AND cd.idDetalle IS NULL
+            ORDER BY i.codigo
         """
-        cursor.execute(sql, (self.idUsuario,))
+        cursor.execute(sql, (self.idUsuario, id_evaluacion))
         return cursor.fetchall()
 
     def guardarCalificacion(self, idEvaluacionItem, nota, observacion):
@@ -54,7 +71,6 @@ class Calificacion:
             cursor.execute("UPDATE evaluacion_item SET calificacion_promedio = %s, cantidad_evaluadores = %s WHERE idEvaluacionItem = %s", (promedio, cantidad, idEvaluacionItem))
             database.commit()
 
-        # --- NUEVA FUNCIÓN PARA EL HISTÓRICO ---
     def listarHistorico(self):
         sql = """
             SELECT i.codigo, i.nombre_item, c.nombreCondicion, cd.calificacion, cd.fecha_registro
@@ -67,8 +83,7 @@ class Calificacion:
         """
         cursor.execute(sql, (self.idUsuario,))
         return cursor.fetchall()
-    
-    
+
     def calcularNotaFinal(self, id_evaluacion):
         sql = """
             SELECT c.idCondicion, c.nombreCondicion, c.ponderacion, AVG(ei.calificacion_promedio) as promedio

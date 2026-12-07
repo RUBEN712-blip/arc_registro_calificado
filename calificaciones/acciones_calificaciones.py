@@ -1,5 +1,6 @@
 # =====================================================================
 # ARCHIVO: calificaciones/acciones_calificaciones.py
+# DESCRIPCIÓN: Menú interactivo para que el evaluador ponga las notas.
 # =====================================================================
 from calificaciones import modelo_calificaciones as modelo
 from utilidades import escala
@@ -9,12 +10,29 @@ class AccionesCalificacion:
     def consultarPendientes(self, usuario):
         print("\n--- CONSULTAR EVIDENCIAS PENDIENTES ---")
         lista = modelo.Calificacion(usuario[0])
-        pendientes = lista.listarEvidenciasPendientes()
+        evaluaciones = lista.listarEvaluacionesPendientes()
 
-        if len(pendientes) == 0:
-            print("🎉 No tienes evidencias pendientes por evaluar.")
+        if len(evaluaciones) == 0:
+            print("🎉 No tienes evidencias pendientes por evaluar en ninguna autoevaluación.")
             return
 
+        print("\n--- PROYECTOS CON EVIDENCIAS PENDIENTES ---")
+        for index, ev in enumerate(evaluaciones, start=1):
+            # ev[0]=ID Evaluacion, ev[1]=Nombre Programa, ev[2]=Total Pendientes
+            print(f"{index}. {ev[1]} (ID Evaluación: {ev[0]}) - {ev[2]} pendientes")
+            
+        try:
+            opcion = int(input("\nSelecciona el número del proyecto para ver sus pendientes (0 para salir): "))
+            if opcion == 0: return
+            ev_seleccionada = evaluaciones[opcion - 1]
+            id_evaluacion = ev_seleccionada[0]
+        except:
+            print("❌ Opción inválida.")
+            return
+
+        pendientes = lista.listarEvidenciasPendientes(id_evaluacion)
+
+        print(f"\n--- EVIDENCIAS PENDIENTES DE: {ev_seleccionada[1]} ---")
         for index, ev in enumerate(pendientes, start=1):
             rol_texto = "RESPONSABLE" if ev[4] == 1 else "PAR"
             print(f"\n{index}. [{ev[1]}] - Condición: {ev[3]}")
@@ -23,20 +41,36 @@ class AccionesCalificacion:
     def calificarEvidencias(self, usuario):
         print("\n--- REGISTRAR CALIFICACIÓN ---")
         lista = modelo.Calificacion(usuario[0])
-        pendientes = lista.listarEvidenciasPendientes()
+        evaluaciones = lista.listarEvaluacionesPendientes()
 
-        if len(pendientes) == 0:
+        if len(evaluaciones) == 0:
             print("🎉 No tienes evidencias pendientes por calificar.")
             return
 
+        print("\n--- PROYECTOS CON EVIDENCIAS PENDIENTES ---")
+        for index, ev in enumerate(evaluaciones, start=1):
+            print(f"{index}. {ev[1]} (ID Evaluación: {ev[0]}) - {ev[2]} pendientes")
+            
+        try:
+            opcion_ev = int(input("\nSelecciona el número del proyecto a calificar (0 para salir): "))
+            if opcion_ev == 0: return
+            ev_seleccionada = evaluaciones[opcion_ev - 1]
+            id_evaluacion = ev_seleccionada[0]
+        except:
+            print("❌ Opción inválida.")
+            return
+
+        pendientes = lista.listarEvidenciasPendientes(id_evaluacion)
+
         while True:
+            print(f"\n--- EVIDENCIAS PENDIENTES DE: {ev_seleccionada[1]} ---")
             for index, ev in enumerate(pendientes, start=1):
                 rol_texto = "RESPONSABLE" if ev[4] == 1 else "PAR"
                 print(f"\n{index}. [{ev[1]}] - Condición: {ev[3]}")
                 print(f"   Rol: {rol_texto} | Evidencia: {ev[2][:50]}...")
                 
             try:
-                opcion = int(input("\nSelecciona el número de la evidencia a calificar (0 para salir): "))
+                opcion = int(input("\nSelecciona el número de la evidencia a calificar (0 para volver): "))
                 if opcion == 0: return 
                 if opcion < 1 or opcion > len(pendientes): continue
                 evidencia_seleccionada = pendientes[opcion - 1]
@@ -69,7 +103,6 @@ class AccionesCalificacion:
         else:
             print(f"\n❌ {resultado[1]}")
 
-    # --- ACTUALIZADO: Muestra el historial real ---
     def consultarHistorico(self, usuario):
         print("\n--- HISTÓRICO DE EVIDENCIAS EVALUADAS ---")
         lista = modelo.Calificacion(usuario[0])
@@ -79,9 +112,7 @@ class AccionesCalificacion:
             print("Aún no has calificado ninguna evidencia.")
             return
 
-        print("\n--- EVIDENCIAS CALIFICADAS POR TI ---")
         for index, ev in enumerate(historico, start=1):
-            # ev[0]=codigo, ev[1]=nombre_item, ev[2]=condicion, ev[3]=nota, ev[4]=fecha
             print(f"\n{index}. [{ev[0]}] - Condición: {ev[2]}")
             print(f"   Evidencia: {ev[1][:60]}...")
             print(f"   Nota: {ev[3]} | Fecha de registro: {ev[4]}")
