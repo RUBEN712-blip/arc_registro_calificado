@@ -7,7 +7,6 @@ import datetime
 
 class AccionesPrograma:
 
-    # --- MENÚ REGIONAL ---
     def crearRegistroCalificado(self, usuario):
         print("\n--- CREAR NUEVO REGISTRO CALIFICADO ---")
         lista = modelo.Programa()
@@ -15,7 +14,6 @@ class AccionesPrograma:
         print("\n--- PROGRAMAS DISPONIBLES ---")
         programas = lista.listarProgramas()
         for prog in programas:
-            # prog[1] es el código, prog[2] es el nombre, prog[3] es la versión
             print(f"[{prog[1]}] {prog[2]} ({prog[3]})")
         
         codigo_programa = input("\nDigita el CÓDIGO del programa: ")
@@ -31,28 +29,25 @@ class AccionesPrograma:
         
         print(f"\n✅ El programa se asignará automáticamente a tu centro: {nombre_centro}")
 
-        # Pedimos la resolución
-        numero_res = input("\nDigita el número de resolución (Ej. 2224 de 2021): ")
+        # ¡ELIMINAMOS LA PREGUNTA DE LA RESOLUCIÓN AQUÍ!
 
-        # Ciclo para validar que la fecha esté bien escrita por el usuario
+        # Ciclo para validar la fecha
         while True:
             fecha_input = input("Digita la fecha de inicio (Formato DD/MM/AAAA, ej. 15/01/2024): ")
             try:
-                # Validamos que el usuario haya escrito una fecha real
                 fecha_dt = datetime.datetime.strptime(fecha_input, "%d/%m/%Y")
-                # La convertimos al formato que exige MySQL (AAAA-MM-DD)
                 fecha_para_mysql = fecha_dt.strftime("%Y-%m-%d")
-                break # Si todo está bien, sale del ciclo
+                break
             except ValueError:
-                print("❌ Formato incorrecto o fecha inválida. Usa DD/MM/AAAA (ej. 15/01/2024). Intenta de nuevo.")
+                print("❌ Formato incorrecto o fecha inválida. Usa DD/MM/AAAA.")
 
-        # Enviamos la fecha ya convertida al modelo
-        programa = modelo.Programa(id_programa, id_centro, numero_res, fecha_para_mysql)
+        # Le pasamos el código del programa como número de resolución para que no falle el modelo
+        programa = modelo.Programa(id_programa, id_centro, codigo_programa, fecha_para_mysql)
         resultado = programa.registrarRegistroCalificado()
 
         if resultado[0] >= 1:
             print(f"\n✅ ¡Registro creado exitosamente!")
-            print(f"Resolución: {numero_res}")
+            print(f"Código del Programa: {codigo_programa}")
             print(f"Fecha de inicio: {fecha_input}")
             print(f"Vencimiento Legal (7 años): {resultado[2]}")
             print(f"1ra Autoevaluación (2.5 años): {resultado[3]}")
@@ -85,7 +80,6 @@ class AccionesPrograma:
         try:
             duracion = int(input("Duración en meses: "))
         except ValueError:
-            print("❌ Duración inválida. Se asignarán 0 meses.")
             duracion = 0
 
         lista = modelo.Programa()
